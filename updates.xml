@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Gerado por scripts/gerar-site.mjs. Nao edite a mao. -->
+<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
+  <app appid="kigacgfagjemjheogplplhcneolndhan">
+    <updatecheck codebase="https://enviagora.github.io/impressora-enviagora/crx/impressora-enviagora-16.37.2.crx" version="16.37.2" />
+  </app>
+</gupdate>

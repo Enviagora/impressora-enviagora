@@ -1,0 +1,63 @@
+{
+  "_leia": "PADRAO DA EMPRESA para a IMPRESSORA ENVIAGORA. As ~60 maquinas buscam este arquivo no onStartup, no onInstalled e de hora em hora. Mudar um valor aqui e dar merge na main vale em ate 1 hora, sem instalar nada em maquina nenhuma. NAO precisa subir a versao da extensao para mexer aqui.",
+  "_como_mexer": "1) edite o valor; 2) suba configVersion em 1; 3) commit na main. O GitHub Actions valida as faixas e publica no Pages. Valor fora da faixa NAO derruba o arquivo inteiro: aquele campo e recusado e a maquina segue com o padrao embutido, com o motivo aparecendo no item 9 do popup.",
+  "_faixas": "As faixas validas estao em src/config-padrao.js (ESQUEMA) e sao testadas em tests/config.test.mjs. Campo que nao existe no ESQUEMA e ignorado.",
+
+  "configVersion": 3,
+  "minSchemaVersion": 1634,
+
+  "_killSwitch": "FREIO DE EMERGENCIA. Ligue (true) quando um ajuste quebrar a operacao: a extensao para de interceptar e o PDF original imprime como antes dela existir. As maquinas pegam em ate 1 hora, ou na hora se o operador abrir o popup e clicar em 'Buscar configuracao agora'. A tarja ambar no topo do WMS avisa que a pausa e central, para ninguem sair mexendo na maquina.",
+  "killSwitch": false,
+
+  "settings": {
+    "outputWidthMm": 100,
+    "outputHeightMm": 150,
+    "marginMm": 2,
+    "safeScale": 100,
+    "centerContent": true,
+    "offsetXMm": 0,
+    "offsetYMm": 0,
+
+    "_correios": "ZONA DE RISCO. correiosMarginMm tem teto de 3 mm de proposito: acima disso a etiqueta ganha borda branca lateral e o leitor dos Correios nao bipa. Foi o bug da v16.32. printSafeMarginMm NUNCA e aplicado ao caminho dos Correios, entao mexer nele nao alcanca essa etiqueta.",
+
+    "_correiosFit": "DESLIGADO NA configVersion 3, a pedido da operacao. Ligado, TODA etiqueta que chega ao motor paga a renderizacao da pagina e a varredura de pixel a pixel que procura onde esta a tinta — 0,4 a 1 s por etiqueta no diagnostico de producao, e nao so nas dos Correios. A operacao passou a resolver a etiqueta dos Correios por fora e esse tempo deixou de se pagar. O RECURSO CONTINUA INTEIRO na extensao: quem precisar liga no item 5 do popup, so naquela maquina, e o ajuste do operador ganha deste arquivo. Para religar em todas, ponha true aqui e suba a configVersion — vale em ate 1 hora, sem publicar versao. O QUE SE PERDE DESLIGADO: etiqueta dos Correios em folha A4 volta a cair no palpite 'Shopee' e sai pequena dentro do papel (o defeito de 19/08); etiqueta que ja vem em 100x150 continua saindo, so que sem a ampliacao.",
+    "correiosFit": false,
+    "correiosScope": "correios",
+    "correiosPadMm": 0.5,
+    "correiosMarginMm": 1,
+    "correiosFillFirst": true,
+
+    "_printScaling": "TROCADO PARA appdefault NA configVersion 2, a pedido da operacao. 'none' grava no PDF 'imprima em tamanho real'; 'appdefault' deixa o Chrome escolher, o que na pratica costuma virar 'ajustar a pagina'. ATENCAO: vale para a saida INTEIRA, inclusive os CORREIOS - e ajustar a pagina encolhe um pouco para caber na area imprimivel. Se o leitor dos Correios parar de bipar, ou se aparecer borda branca onde nao havia, volte para 'none' e suba a configVersion. O padrao EMBUTIDO na extensao continua sendo 'none', entao maquina sem internet segue no comportamento antigo.",
+    "printScaling": "appdefault",
+    "pickTrayByPdfSize": true,
+    "printSafeMarginMm": 0,
+
+    "_printSettleMs": "Pausa em ms entre o PDF carregar e o Chrome ser mandado imprimir. E o que evita a tela 'Falha ao imprimir - ocorreu um erro durante a impressao': o evento de load avisa que o documento carregou, nao que o visualizador de PDF ja consegue imprimir. Se alguma maquina continuar falhando, suba para 800 ou 1200 aqui e suba a configVersion - vale em ate 1 hora, sem publicar versao nova. Maquina lenta pede valor maior.",
+    "printSettleMs": 400,
+
+    "_saiu_uma_folha_preta": "Se sair uma pagina inteira preta junto com a etiqueta, e a TELA do WMS sendo impressa. bloquearPrintDaTela ligado ja ignora isso. Se persistir, coloque afterprintSintetico em false e suba a configVersion: sem o afterprint sintetico o WMS nao recebe o gatilho que o faz imprimir a si mesmo. O EFEITO COLATERAL conhecido de desligar e a tela do WMS ficar travada depois de imprimir, ate o operador clicar em algum lugar - foi o bug que esse afterprint veio corrigir. Entao teste, e se a tela travar, volte para true.",
+    "afterprintSintetico": true,
+    "bloquearPrintDaTela": true,
+
+    "_conferirA4NoMotor": "FREIO DA v16.36.7. 'A4 retrato de 1 pagina' e a unica regra de deteccao sem prova por tras: descreve etiqueta da Shopee e descreve tambem etiqueta dos Correios impressa em folha A4. Ligado, esse palpite passa pelo motor antes de virar recorte, e foi o que fez duas etiquetas dos Correios sairem com 98 mm em vez de 64 mm e 61 mm. O custo e ate 2 s a mais SO nas etiquetas A4; motor mudo ou lento cai no recorte antigo sozinho, registrando a4-motor-mudo no diagnostico. Se alguma etiqueta da SHOPEE sair diferente do que saia antes, ou se as A4 ficarem lentas, ponha false e suba a configVersion: volta exatamente o comportamento da v16.36.6.",
+    "conferirA4NoMotor": true,
+
+    "_bloquearEcoDePrint": "Ignora um segundo print() que chega em menos de 1,5 s do anterior SEM ajuste proprio. O diagnostico de producao mostrou esse eco chegando 15 ms depois e caindo em cima do preview recem-aberto - e assim que aparece o 'Falha ao imprimir'. Se alguma etiqueta legitima parar de sair, ponha false e suba a configVersion.",
+    "bloquearEcoDePrint": true,
+
+    "addHeaderText": true,
+    "headerText": "PEDIDO PROCESSADO E EMBALADO POR ENVIAGORA",
+    "headerFontSize": 8,
+    "addTimestamp": true,
+    "timestampPosition": "bottom",
+    "timestampText": "DDI:",
+    "timestampFontSize": 9,
+    "addOperatorName": true,
+    "operatorNameFontSize": 9,
+
+    "batchMode": false,
+    "interceptHttpPdfs": true,
+    "autoPrintStandalone": true,
+    "processUnknownPdfs": true
+  }
+}
