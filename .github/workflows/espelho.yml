@@ -1,0 +1,87 @@
+# ESPELHO DO ENDERECO ANTIGO DE ATUALIZACAO DA IMPRESSORA ENVIAGORA
+#
+# Maquinas instaladas ate a v16.36.8 procuram atualizacao em
+#   https://enviagora.github.io/impressora-enviagora/updates.xml
+# e o config em .../config/defaults.json. O repositorio mudou para enviagora-dev e esse
+# endereco passou a dar 404: essas maquinas pararam de atualizar sem ninguem ver.
+#
+# Este repo existe SO para manter esse endereco vivo. De hora em hora ele copia do
+# endereco oficial (menu-enviagora.web.app, que segue o repositorio enviagora-dev) o
+# updates.xml, o defaults.json e o instalar.ps1. Se o oficial estiver fora do ar ou
+# devolver algo invalido, NADA e trocado: o espelho fica com a ultima copia boa.
+#
+# NAO EDITE A MAO os arquivos copiados. O codigo da extensao vive em
+# github.com/enviagora-dev/impressora-enviagora.
+name: Espelho do endereco antigo
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: espelho
+  cancel-in-progress: false
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v5
+      - name: Baixar do endereco oficial
+        run: |
+          set -e
+          BASE=https://menu-enviagora.web.app/impressora-enviagora
+          mkdir -p /tmp/novo/config /tmp/novo/scripts
+          curl -fsSL --retry 3 -m 30 "$BASE/updates.xml" -o /tmp/novo/updates.xml
+          curl -fsSL --retry 3 -m 30 "$BASE/config/defaults.json" -o /tmp/novo/config/defaults.json
+          curl -fsSL --retry 3 -m 30 https://raw.githubusercontent.com/enviagora-dev/impressora-enviagora/main/scripts/instalar.ps1 -o /tmp/novo/scripts/instalar.ps1
+      - name: Conferir antes de trocar
+        run: |
+          set -e
+          # updates.xml: mesmo ID da extensao, CRX vindo do Release do repositorio oficial
+          grep -q 'appid="kigacgfagjemjheogplplhcneolndhan"' /tmp/novo/updates.xml
+          grep -q 'codebase="https://github.com/enviagora-dev/impressora-enviagora/releases/download/' /tmp/novo/updates.xml
+          grep -Eq 'version="[0-9]+\.[0-9]+\.[0-9]+"' /tmp/novo/updates.xml
+          # O CRX vai junto, servido daqui mesmo: as maquinas antigas so tem liberado na
+          # politica do Windows (ExtensionInstallSources) enviagora.github.io, github.com e
+          # objects.githubusercontent.com. O download do Release hoje redireciona para
+          # release-assets.githubusercontent.com, que elas NAO liberam.
+          URL=$(grep -oE 'codebase="[^"]+"' /tmp/novo/updates.xml | cut -d'"' -f2)
+          ARQ=$(basename "$URL")
+          mkdir -p /tmp/novo/crx
+          curl -fsSL --retry 3 -m 120 "$URL" -o "/tmp/novo/crx/$ARQ"
+          # CRX3 comeca com "Cr24"
+          test "$(head -c 4 /tmp/novo/crx/$ARQ)" = "Cr24"
+          test "$(wc -c < /tmp/novo/crx/$ARQ)" -gt 100000
+          sed -i "s#codebase=\"[^\"]*\"#codebase=\"https://enviagora.github.io/impressora-enviagora/crx/$ARQ\"#" /tmp/novo/updates.xml
+          grep -q "codebase=\"https://enviagora.github.io/impressora-enviagora/crx/$ARQ\"" /tmp/novo/updates.xml
+          # defaults.json: JSON valido com configVersion
+          python3 -c "import json,sys; d=json.load(open('/tmp/novo/config/defaults.json')); assert isinstance(d.get('configVersion'), int) and isinstance(d.get('settings'), dict)"
+          test "$(wc -c < /tmp/novo/scripts/instalar.ps1)" -gt 1000
+      - name: Gravar se mudou
+        run: |
+          mkdir -p config scripts
+          touch .nojekyll
+          cp /tmp/novo/updates.xml updates.xml
+          cp /tmp/novo/config/defaults.json config/defaults.json
+          cp /tmp/novo/scripts/instalar.ps1 scripts/instalar.ps1
+          # so a versao anunciada fica publicada (as antigas saem)
+          rm -rf crx && mkdir -p crx && cp /tmp/novo/crx/*.crx crx/
+          git add -A
+          if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
+          git config user.name "espelho-impressora"
+          git config user.email "espelho-impressora@users.noreply.github.com"
+          git commit -am "espelho: $(grep -oE 'version="[0-9]+[.][0-9]+[.][0-9]+"' updates.xml) / config v$(python3 -c "import json;print(json.load(open('config/defaults.json'))['configVersion'])")"
+          git push
+      # Publica pelo proprio workflow (Settings > Pages > Source: GitHub Actions). Push feito
+      # com o GITHUB_TOKEN nao dispara o build automatico do Pages, entao nao da para
+      # depender dele. Publica sempre, mudou ou nao: e barato e corrige um Pages que caiu.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
